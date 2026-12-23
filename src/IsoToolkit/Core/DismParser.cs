@@ -158,8 +158,7 @@ namespace IsoToolkit.Core
                         Identity = id,
                         State = Get(record, "State"),
                         FriendlyName = info.FriendlyName,
-                        Description = info.Description,
-                        Recommended = info.Recommended
+                        Description = info.Description
                     });
                 }
                 record.Clear();

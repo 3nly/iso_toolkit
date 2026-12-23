@@ -23,8 +23,8 @@ executable except Microsoft's own `oscdimg.exe` (see `Bin\PROVENANCE.txt`).
 | Step | What it does |
 |------|--------------|
 | **1 Source** | Pick a Windows 10/11 `.iso` or an extracted media folder. The ISO **SHA256 hash is displayed** as soon as you browse to it and logged on extraction so you can verify the image. An ISO is read **directly through its UDF file system** (no virtual-disk mount, no admin rights needed for this step) and copied into `workspace\iso`; originals stay untouched. Lists every edition in `sources\install.wim` (index, name, description, size) and pre-selects *IoT Enterprise LTSC → Enterprise LTSC → Pro → first* (longest servicing first). Mounts the chosen edition read-write with DISM (requires administrator rights). Detects the image OS and build (Windows 10 vs 11). `install.esd` can be converted to `install.wim` (experimental). |
-| **2 Slim** | Three full-page sub-tabs so every list uses the whole pane — tab labels show live counts. In every list a tick means **remove** and an empty box means **keep**: the first column is headed **Remove**, the toolbar reads *N to remove · N kept*, and every tab states it in one line. **Provisioned apps**: provisioned Appx packages with friendly names, categories, version and package name; a curated bloat list is pre-ticked (Windows 10/11 aware). **System apps**: all inbox folders under `Windows\SystemApps` (the apps LTSC-style images actually carry), shown with friendly name, status (`Remove (recommended)` / `Remove (optional)` / `Caution (essential)` / `Caution (uncatalogued)`) and description; nothing is locked — any row can be ticked. A small set of safe bloat (Xbox Game UI, People pane, Parental Controls, Calling shell, Widgets host) is pre-ticked; essential shell/setup components and uncatalogued folders are flagged **Caution** in orange, never pre-ticked, and trigger an extra warning in the Apply confirmation and summary if you choose to remove them. **Optional capabilities** (`dism /Remove-Capability`) with a small recommended set. Every listing has **Recommended removals / Toggle all** (toggle selects every row, or clears everything when all rows are already selected) and a **Reload lists** button. |
-| **3 Configure** | Two sub-tabs with distinct jobs — there is nothing to apply twice. **Registry tweaks**: every image setting lives here (36 opt-in tweaks), applied offline to the mounted image's hives (SOFTWARE, SYSTEM, DEFAULT, default-user NTUSER.DAT) when you press Apply, with or without an answer file. Groups: **Privacy** (telemetry, ad ID, web search/Cortana, consumer features, suggestions, feedback, activity history, Delivery Optimization, Explorer ads), **Explorer / UX** (file extensions, hidden files, protected OS files, info tips, This PC, recent docs, classic context menu, taskbar left, Widgets, Task View, End task, taskbar search box, dark theme, Game DVR, BypassNRO), **Services & system** (8.3 names, long paths, last-access, automatic restart sign-on, device encryption, Fast Startup, Sync Center, optional services), **Windows Update** and **Microsoft Edge**. Win11-only tweaks are filtered by the detected build; security features (Defender, firewall, UAC, SmartScreen, update enforcement) are never disabled. **Unattended setup**: only the `autounattend.xml` installer parameters — enable, UI/system/user language, keyboard layout, time zone, computer name, local admin account + password, UEFI GPT or BIOS MBR disk layout, optional **product key** and optional **Windows 11 requirement bypass**. |
+| **2 Slim** | Three full-page sub-tabs so every list uses the whole pane — tab labels show live counts. In every list a tick means **remove** and an empty box means **keep**: the first column is headed **Remove**, the toolbar reads *N to remove · N kept*, and every tab states it in one line. Nothing is pre-selected; tick only what you want removed. **Provisioned apps**: provisioned Appx packages with friendly names, categories, version and package name. **System apps**: all inbox folders under `Windows\SystemApps` (the apps LTSC-style images actually carry), shown with friendly name, status (`Remove (optional)` / `Caution (essential)` / `Caution (uncatalogued)`) and description; nothing is locked — any row can be ticked. Essential shell/setup components and uncatalogued folders are flagged **Caution** in orange and trigger an extra warning in the Apply confirmation and summary if you choose to remove them. **Optional capabilities** (`dism /Remove-Capability`) with friendly names and descriptions. Every listing has **Toggle all** (selects every row, or clears everything when all rows are already selected) and **Reload lists**. |
+| **3 Configure** | Two sub-tabs with distinct jobs — there is nothing to apply twice. **Registry tweaks**: every image setting lives here (41 opt-in tweaks), applied offline to the mounted image's hives (SOFTWARE, SYSTEM, DEFAULT, default-user NTUSER.DAT) when you press Apply, with or without an answer file. Groups: **Privacy** (telemetry, ad ID, web search/Cortana, consumer features, suggestions, feedback, activity history, Delivery Optimization, Explorer ads), **Explorer / UX** (file extensions, hidden files, protected OS files, info tips, This PC, recent docs, classic context menu, taskbar left, Widgets, Task View, End task, taskbar search box, dark theme, Game DVR, BypassNRO), **Services & system** (8.3 names, long paths, last-access, automatic restart sign-on, device encryption, Fast Startup, Sync Center, optional services), **Windows Update** (manual approval, exclude drivers, disable Windows Update and its services), **Security** (disable Windows Defender, SmartScreen, UAC and Windows Firewall) and **Microsoft Edge**. Win11-only tweaks are filtered by the detected build; nothing is pre-selected. **Unattended setup**: only the `autounattend.xml` installer parameters — enable, UI/system/user language, keyboard layout, time zone, computer name, local admin account + password, UEFI GPT or BIOS MBR disk layout, optional **product key**, optional **Windows 11 requirement bypass** and optional **disable 8.3 short file names** (fsutil commands in the specialize pass). |
 | **4 Apply & Build** | Shows a summary of pending changes. Applies app removals, capability removals, tweaks and `autounattend.xml` in one pass, then saves (commits) or discards the mounted image. Builds a dual-boot (BIOS + UEFI) ISO with `oscdimg.exe` and prints its SHA256. |
 
 ## About oscdimg.exe
@@ -100,12 +100,11 @@ tests\IsoToolkit.Tests\bin\IsoToolkit.Tests.exe   unit / integration tests
    media loads automatically; choose an edition and click *Mount selected edition*
    (or go straight to step 4; *Apply changes* mounts automatically).
 3. **Slim**: tick what should be **removed** (ticked = removed, unticked = kept) in
-   the Provisioned apps, System apps and Optional capabilities sub-tabs; the
-   Recommended removals button re-ticks the curated list. On LTSC media the
-   Provisioned apps tab is empty (normal); the app switches to System apps
-   automatically.
+   the Provisioned apps, System apps and Optional capabilities sub-tabs. On LTSC
+   media the Provisioned apps tab is empty (normal); the app switches to System
+   apps automatically.
 4. **Configure**: tick the tweaks to apply (opt-in), optionally enable the
-   unattended answer file.
+   unattended answer file (including the optional 8.3-name disable).
 5. **Apply & Build**: *Apply changes to mounted image* → review the log →
    *Save & unmount (commit)* → *Build bootable ISO* (oscdimg itself needs no admin
    rights).
@@ -129,14 +128,16 @@ workspace\state.json selected source / edition / mount state
 * Registry tweaks are written to temporary keys (`HKLM\ITK_OFFLINE_<pid>_...`)
   after loading an image hive file, and the key is always unloaded afterwards.
   The host's own registry values are not edited.
-* The tweak catalog contains nothing that disables security features; the unit
-  tests enforce that (see `TestTweakCatalog`). Windows Update / Edge / service
-  tweaks are opt-in and not recommended by default.
+* Security and update disabling tweaks (Windows Defender, SmartScreen, UAC,
+  Windows Firewall, Windows Update) are available as opt-in Registry tweaks, just
+  like MSMG Toolkit / NTLite / Optimize-Offline. Nothing is pre-selected; read each
+  tweak's description before ticking it.
 * `autounattend.xml` contains no script files and no PowerShell. The only commands
   it can carry are the three `reg add HKLM\SYSTEM\Setup\LabConfig` lines in the
-  windowsPE pass added when *Bypass Windows 11 requirements check* is ticked.
-  Everything else is plain settings XML; all tweaks are applied by the toolkit to
-  the mounted image's offline hives instead.
+  windowsPE pass (when *Bypass Windows 11 requirements check* is ticked) and two
+  `fsutil.exe` lines in the specialize pass (when *Disable 8.3 short file names* is
+  ticked). Everything else is plain settings XML; all tweaks are applied by the
+  toolkit to the mounted image's offline hives instead.
 * One setting, one place: image tweaks live only on the **Registry tweaks** tab,
   answer-file installer parameters only on the **Unattended setup** tab.
 * Unattended mode wipes **disk 0**; the app warns about this on the checkbox,
@@ -153,14 +154,16 @@ workspace\state.json selected source / edition / mount state
   and capabilities are removed; deep WinSxS component removal / component cleanup
   are not included. System app folders are deleted from the mounted image only when
   the change is committed. No system app is locked: essential shell/setup
-  components and apps missing from the curated catalog are flagged *Caution*,
-  never pre-ticked, and warned about in the confirmation before removal.
+  components and apps missing from the curated catalog are flagged *Caution* and
+  warned about in the confirmation before removal.
 * Windows 11 22H2+ OOBE may still require a network connection on some builds
   before the local account is picked up; enable the `BypassNRO` tweak or rely on
   the local account created by the unattended answer file (recent 24H2 builds may
   ignore `BypassNRO`).
-* Existing 8.3 short names stored in the WIM are not removed offline; only the
-  creation of new ones is disabled by the `ntfs-8dot3` tweak.
+* Existing 8.3 short names stored in the WIM are not removed offline; the
+  `ntfs-8dot3` tweak disables creation of new ones, and the unattended setup option
+  runs `fsutil.exe 8dot3name set C: 1` and `fsutil.exe behavior set disable8dot3 1`
+  in the specialize pass (it does not strip existing names either).
 * Integration of drivers, updates, language packs and inbox apps is planned for
   a later version (the UI leaves room for an *Integrate* step).
 * DISM requires an elevated process even to list editions; unelevated, the app
@@ -178,7 +181,7 @@ src\IsoToolkit\Core\          engine (no WinForms references, unit-tested)
   OfflineHive.cs              reg.exe load/unload of image hives under HKLM\ITK_OFFLINE_*
   TweakEngine.cs              applies tweaks, resolves CurrentControlSet, always unloads
   UnattendedBuilder.cs        autounattend.xml generator (UEFI GPT / BIOS MBR, local account,
-                              product key, optional LabConfig bypass)
+                              product key, optional LabConfig bypass, optional fsutil 8.3 disable)
   IsoBuilder.cs               oscdimg discovery, arguments, build, SHA256
   Workspace.cs / Environment.cs / PathUtil.cs / Catalogs\*
 src\IsoToolkit\UI\            WinForms UI (hand-coded layout, no designer files)

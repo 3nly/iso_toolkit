@@ -27,11 +27,11 @@ namespace IsoToolkit.UI
 
         // ----- "Registry tweaks" page
         private DataGridView _dgvTweaks;
-        private Button _btnTweaksRecommended, _btnTweaksToggle;
+        private Button _btnTweaksToggle;
         private Label _lblTweaksCount;
 
         // ----- "Unattended setup" page
-        private CheckBox _chkUnattend, _chkBypassWin11;
+        private CheckBox _chkUnattend, _chkBypassWin11, _chkDisable8dot3;
         private Label _lblUnattendEdition, _lblUnattendHint;
         private ComboBox _cboLang, _cboSystemLocale, _cboUserLocale, _cboTimeZone, _cboDiskLayout;
         private TextBox _txtInputLocale, _txtComputerName, _txtAccount, _txtPassword, _txtProductKey;
@@ -109,7 +109,6 @@ namespace IsoToolkit.UI
             var tweakHost = new Panel { Dock = DockStyle.Fill, BackColor = Color.White };
 
             var bar = new Panel { Dock = DockStyle.Top, Height = 40, BackColor = Color.White };
-            _btnTweaksRecommended = Ui.Button("Recommended", false, 0, 28);
             _btnTweaksToggle = Ui.Button("Toggle all", false, 0, 28);
             _lblTweaksCount = Ui.Label("", Ui.Small, Ui.Muted);
             _lblTweaksCount.AutoSize = false;
@@ -118,7 +117,6 @@ namespace IsoToolkit.UI
             _lblTweaksCount.Padding = new Padding(8, 0, 0, 0);
             bar.Controls.Add(_lblTweaksCount);
             bar.Controls.Add(ToolbarLeftCell(_btnTweaksToggle, _btnTweaksToggle.Width));
-            bar.Controls.Add(ToolbarLeftCell(_btnTweaksRecommended, _btnTweaksRecommended.Width));
 
             _dgvTweaks = Ui.Grid();
             _dgvTweaks.Dock = DockStyle.Fill;
@@ -145,7 +143,6 @@ namespace IsoToolkit.UI
             tweakCard.Controls.Add(tweakHost);
             page.Controls.Add(tweakCard);
 
-            _btnTweaksRecommended.Click += (s, e) => SetTweaksSelected(t => t.Recommended);
             _btnTweaksToggle.Click += (s, e) => ToggleAllTweaks();
             LoadTweaks();
         }
@@ -168,14 +165,6 @@ namespace IsoToolkit.UI
             _dgvTweaks.DataSource = new BindingList<TweakRow>(_tweaks);
         }
 
-        private void SetTweaksSelected(Func<TweakDefinition, bool> predicate)
-        {
-            if (_busy) return;
-            foreach (var row in _tweaks) row.Selected = predicate(row.Definition);
-            _dgvTweaks.Refresh();
-            UpdateSelectionCounts();
-        }
-
         /// <summary>Selects every tweak when any is unselected; clears all when everything is selected.</summary>
         private void ToggleAllTweaks()
         {
@@ -191,7 +180,7 @@ namespace IsoToolkit.UI
         {
             var installCard = new CardPanel("Unattended install");
             installCard.Dock = DockStyle.Top;
-            installCard.Height = 218;
+            installCard.Height = 252;
             var iHost = new Panel { Dock = DockStyle.Fill, BackColor = Color.White };
 
             var chkRow = new Panel { Dock = DockStyle.Top, Height = 28, BackColor = Color.White };
@@ -257,7 +246,7 @@ namespace IsoToolkit.UI
             _txtPassword = Ui.TextBox();
             _txtPassword.UseSystemPasswordChar = true;
             _cboDiskLayout = Ui.ComboBox(false);
-            _cboDiskLayout.Items.Add("UEFI (GPT) — recommended");
+            _cboDiskLayout.Items.Add("UEFI (GPT)");
             _cboDiskLayout.Items.Add("BIOS / CSM (MBR)");
             _cboDiskLayout.SelectedIndex = 0;
             _txtProductKey = Ui.TextBox();
@@ -265,6 +254,16 @@ namespace IsoToolkit.UI
             _chkBypassWin11 = new CheckBox
             {
                 Text = "Bypass Windows 11 requirements check (TPM, Secure Boot, RAM)",
+                Font = Ui.Base,
+                AutoSize = true,
+                ForeColor = Ui.Text,
+                BackColor = Color.White,
+                Checked = false,
+                Margin = new Padding(0, 4, 22, 0)
+            };
+            _chkDisable8dot3 = new CheckBox
+            {
+                Text = "Disable 8.3 short file names (fsutil in specialize pass)",
                 Font = Ui.Base,
                 AutoSize = true,
                 ForeColor = Ui.Text,
@@ -302,6 +301,30 @@ namespace IsoToolkit.UI
             table.Controls.Add(row4, 2, row);
             table.SetColumnSpan(row4, 4);
 
+            // Row 5: disable 8.3 short file names via fsutil in the specialize pass.
+            int row5 = table.RowCount;
+            table.RowCount = row5 + 1;
+            table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            var lbl83 = Ui.Label("8.3 names", Ui.Base, Ui.Text);
+            lbl83.Anchor = AnchorStyles.Left;
+            lbl83.Margin = new Padding(0, 3, 6, 3);
+            var row5Panel = new FlowLayoutPanel
+            {
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = false,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                Margin = new Padding(0, 1, 0, 0),
+                BackColor = Color.White
+            };
+            var lbl83Note = Ui.Label("existing short names in install.wim are not stripped", Ui.Small, Ui.Muted);
+            lbl83Note.Margin = new Padding(10, 5, 0, 0);
+            row5Panel.Controls.Add(_chkDisable8dot3);
+            row5Panel.Controls.Add(lbl83Note);
+            table.Controls.Add(lbl83, 0, row5);
+            table.Controls.Add(row5Panel, 1, row5);
+            table.SetColumnSpan(row5Panel, 5);
+
             // Dock=Top children are processed last-added-first: add the table, then the check row.
             iHost.Controls.Add(table);
             iHost.Controls.Add(chkRow);
@@ -311,6 +334,7 @@ namespace IsoToolkit.UI
             // ---------------- events
             _chkUnattend.CheckedChanged += (s, e) => { UpdateUnattendEnabledState(); RefreshSummary(); };
             _chkBypassWin11.CheckedChanged += (s, e) => RefreshSummary();
+            _chkDisable8dot3.CheckedChanged += (s, e) => RefreshSummary();
             _txtProductKey.TextChanged += (s, e) => RefreshSummary();
             _cboLang.TextChanged += (s, e) => OnUiLanguageChanged();
             _cboLang.SelectedIndexChanged += (s, e) => OnUiLanguageChanged();
@@ -379,6 +403,7 @@ namespace IsoToolkit.UI
             _txtPassword.Enabled = on;
             _cboDiskLayout.Enabled = on;
             _chkBypassWin11.Enabled = on;
+            _chkDisable8dot3.Enabled = on;
             _txtProductKey.Enabled = on;
         }
     }

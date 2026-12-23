@@ -31,7 +31,6 @@ namespace IsoToolkit.Core
         public string PackageName { get; set; }
         public string FriendlyName { get; set; }
         public string Category { get; set; }
-        public bool Recommended { get; set; }
         public string Note { get; set; }
 
         public string AppDisplay { get { return string.IsNullOrEmpty(FriendlyName) ? DisplayName : FriendlyName; } }
@@ -45,7 +44,6 @@ namespace IsoToolkit.Core
         public string State { get; set; }
         public string FriendlyName { get; set; }
         public string Description { get; set; }
-        public bool Recommended { get; set; }
 
         public string NameDisplay { get { return string.IsNullOrEmpty(FriendlyName) ? Identity : FriendlyName; } }
     }
@@ -60,7 +58,6 @@ namespace IsoToolkit.Core
         public bool Essential { get; set; }
         /// <summary>Folder not in the curated catalog; selectable, but flagged Caution.</summary>
         public bool Uncatalogued { get; set; }
-        public bool Recommended { get; set; }
         public bool Caution { get { return Essential || Uncatalogued; } }
 
         public string StatusDisplay
@@ -69,7 +66,7 @@ namespace IsoToolkit.Core
             {
                 if (Uncatalogued) return "Caution (uncatalogued)";
                 if (Essential) return "Caution (essential)";
-                return Recommended ? "Remove (recommended)" : "Remove (optional)";
+                return "Remove (optional)";
             }
         }
     }

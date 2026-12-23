@@ -183,7 +183,7 @@ namespace IsoToolkit.UI
                 {
                     _os = await Task.Run(() => _dism.ReadImageOsInfo(_ws.MountDir));
                     if (_os != null && _os.BuildNumber > 0) Log("Mounted image: " + _os.Display);
-                    await RefreshSlimListsAsync(true);
+                    await RefreshSlimListsAsync();
                 }
             }
             UpdateMountedUi();
@@ -508,7 +508,7 @@ namespace IsoToolkit.UI
             else Log("WARNING: could not determine the image OS build; Windows-version-specific tweaks will be skipped.");
             SaveStateQuietly();
             UpdateMountedUi();
-            await RefreshSlimListsAsync(true);
+            await RefreshSlimListsAsync();
         }
 
         private async Task CommitClickAsync()
@@ -560,7 +560,7 @@ namespace IsoToolkit.UI
             if (!RequireAdmin()) return;
             await RunBusyAsync("Reloading apps and capabilities...", async () =>
             {
-                await RefreshSlimListsAsync(true);
+                await RefreshSlimListsAsync();
                 Log("Reloaded provisioned apps and capabilities from the mounted image.");
                 SetStatus("Lists reloaded");
             });
@@ -604,7 +604,7 @@ namespace IsoToolkit.UI
             return r;
         }
 
-        private async Task RefreshSlimListsAsync(bool preselectRecommended)
+        private async Task RefreshSlimListsAsync()
         {
             if (!_mounted || !AppEnvironment.IsAdministrator)
             {
@@ -620,9 +620,9 @@ namespace IsoToolkit.UI
             _apps = data.Apps;
             _caps = data.Caps;
             _systemApps = data.SystemApps;
-            foreach (var a in _apps) a.Selected = preselectRecommended && a.Recommended;
-            foreach (var c in _caps) c.Selected = preselectRecommended && c.Recommended && !string.Equals(c.State, "NotPresent", StringComparison.OrdinalIgnoreCase);
-            foreach (var x in _systemApps) x.Selected = preselectRecommended && x.Recommended;
+            foreach (var a in _apps) a.Selected = false;
+            foreach (var c in _caps) c.Selected = false;
+            foreach (var x in _systemApps) x.Selected = false;
             Log(string.Format("Loaded {0} provisioned app(s), {1} system app(s) and {2} capabilit(y/ies) from the mounted image.", _apps.Count, _systemApps.Count, _caps.Count));
             if (_apps.Count == 0 && _systemApps.Count > 0)
             {
@@ -654,11 +654,8 @@ namespace IsoToolkit.UI
             _dgvApps.Enabled = on;
             _dgvCaps.Enabled = on;
             _dgvSystemApps.Enabled = on;
-            _btnAppsRecommended.Enabled = on;
             _btnAppsToggle.Enabled = on;
-            _btnCapsRecommended.Enabled = on;
             _btnCapsToggle.Enabled = on;
-            _btnSysRecommended.Enabled = on;
             _btnSysToggle.Enabled = on;
             _btnReloadLists.Enabled = _mounted && AppEnvironment.IsAdministrator;
         }
@@ -837,6 +834,7 @@ namespace IsoToolkit.UI
                 {
                     var extras = new List<string>();
                     if (_chkBypassWin11.Checked) extras.Add("bypass Win11 checks");
+                    if (_chkDisable8dot3.Checked) extras.Add("disable 8.3 names");
                     if (!string.IsNullOrWhiteSpace(_txtProductKey.Text)) extras.Add("product key set");
                     sb.AppendLine(string.Format("Unattended   : autounattend.xml → image index {0} ({1}), account '{2}', {3}, wipes disk 0{4}",
                         ed != null ? ed.Index : 1, ed != null ? ed.Name : "?", (_txtAccount.Text ?? "").Trim(),
@@ -883,6 +881,7 @@ namespace IsoToolkit.UI
             o.EditionIndex = ed.Index;
             o.EditionName = ed.Name;
             o.BypassWin11Checks = _chkBypassWin11.Checked;
+            o.Disable8dot3 = _chkDisable8dot3.Checked;
             o.ProductKey = (_txtProductKey.Text ?? "").Trim();
             return o;
         }
@@ -1015,9 +1014,10 @@ namespace IsoToolkit.UI
                             string unattendPath = _ws.UnattendPath;
                             await Task.Run(() => UnattendedBuilder.Save(opts, unattendPath));
                             unattendWritten = true;
-                            Log(string.Format("autounattend.xml written to {0}  ([{1}] {2}, account '{3}', {4}{5}).",
+                            Log(string.Format("autounattend.xml written to {0}  ([{1}] {2}, account '{3}', {4}{5}{6}).",
                                 _ws.UnattendPath, opts.EditionIndex, opts.EditionName, opts.AccountName, opts.UefiGpt ? "UEFI GPT" : "BIOS MBR",
-                                opts.BypassWin11Checks ? ", Win11 checks bypassed" : ""));
+                                opts.BypassWin11Checks ? ", Win11 checks bypassed" : "",
+                                opts.Disable8dot3 ? ", 8.3 names disabled" : ""));
                         }
                         catch (Exception ex)
                         {
@@ -1027,7 +1027,7 @@ namespace IsoToolkit.UI
                     }
 
                     // Refresh lists so the grids show what is actually left in the image.
-                    await RefreshSlimListsAsync(false);
+                    await RefreshSlimListsAsync();
 
                     Log(string.Format("Apply finished in {0}: apps removed {1}/{2}, system apps removed {3}/{4}, capabilities removed {5}/{6}, tweaks applied {7} (errors {8}), autounattend {9}.",
                         PathUtil.FormatDuration(stamp.Elapsed), appsOk, appsToRemove.Count, sysOk, sysAppsToRemove.Count, capsOk, capsToRemove.Count,
@@ -1211,9 +1211,8 @@ namespace IsoToolkit.UI
                     PackageName = fam + "_" + ver + "_neutral_~_8wekyb3d8bbwe",
                     FriendlyName = info.FriendlyName,
                     Category = info.Category,
-                    Recommended = info.Recommended,
                     Note = info.Note,
-                    Selected = info.Recommended
+                    Selected = false
                 });
             }
 
@@ -1240,14 +1239,15 @@ namespace IsoToolkit.UI
                 _caps.Add(new CapabilityItem
                 {
                     Identity = pair[0], State = pair[1], FriendlyName = info.FriendlyName, Description = info.Description,
-                    Recommended = info.Recommended, Selected = info.Recommended && pair[1] == "Installed"
+                    Selected = false
                 });
             }
 
-            foreach (var row in _tweaks) row.Selected = row.Definition.Recommended;
+            foreach (var row in _tweaks) row.Selected = false;
 
             _chkUnattend.Checked = true;
             _chkBypassWin11.Checked = false;
+            _chkDisable8dot3.Checked = false;
             _txtProductKey.Text = "";
             UpdateUnattendEnabledState();
             _txtOscdimg.Text = Path.Combine(AppEnvironment.RootDirectory, "Bin", "oscdimg.exe");
@@ -1274,11 +1274,11 @@ namespace IsoToolkit.UI
                 _systemApps.Add(new SystemAppItem
                 {
                     FolderName = folder, FriendlyName = info.FriendlyName, Description = info.Description,
-                    Essential = info.Essential, Uncatalogued = info.Uncatalogued, Recommended = info.Recommended,
-                    Selected = info.Recommended
+                    Essential = info.Essential, Uncatalogued = info.Uncatalogued,
+                    Selected = false
                 });
             }
-            _systemApps = _systemApps.OrderBy(x => x.Recommended ? 0 : (x.Caution ? 2 : 1)).ThenBy(x => x.FriendlyName, StringComparer.OrdinalIgnoreCase).ToList();
+            _systemApps = _systemApps.OrderBy(x => x.Caution ? 1 : 0).ThenBy(x => x.FriendlyName, StringComparer.OrdinalIgnoreCase).ToList();
 
             _apps = _apps.OrderBy(a => a.FamilyName, StringComparer.OrdinalIgnoreCase).ToList();
             _caps = _caps.OrderBy(c => c.Identity, StringComparer.OrdinalIgnoreCase).ToList();

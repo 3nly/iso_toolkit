@@ -88,9 +88,7 @@ namespace IsoToolkit.Core
                 var info = AppCatalog.Match(app.FamilyName);
                 app.FriendlyName = info.FriendlyName;
                 app.Category = info.Category;
-                app.Recommended = info.Recommended;
                 app.Note = info.Note;
-                app.Selected = info.Recommended;
             }
             return apps;
         }
@@ -143,12 +141,10 @@ namespace IsoToolkit.Core
                         FriendlyName = info.FriendlyName,
                         Description = info.Description,
                         Essential = info.Essential,
-                        Uncatalogued = info.Uncatalogued,
-                        Recommended = info.Recommended,
-                        Selected = info.Recommended
+                        Uncatalogued = info.Uncatalogued
                     });
                 }
-                list = list.OrderBy(x => x.Recommended ? 0 : (x.Caution ? 2 : 1)).ThenBy(x => x.FriendlyName, StringComparer.OrdinalIgnoreCase).ToList();
+                list = list.OrderBy(x => x.Caution ? 1 : 0).ThenBy(x => x.FriendlyName, StringComparer.OrdinalIgnoreCase).ToList();
             }
             catch (Exception ex)
             {

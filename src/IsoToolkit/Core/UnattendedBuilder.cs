@@ -27,11 +27,14 @@ namespace IsoToolkit.Core
         public string ProductKey { get; set; }
         /// <summary>Adds LabConfig registry commands to bypass Windows 11 TPM / Secure Boot / RAM checks.</summary>
         public bool BypassWin11Checks { get; set; }
+        /// <summary>Adds fsutil commands in the specialize pass to disable 8.3 short file name creation.</summary>
+        public bool Disable8dot3 { get; set; }
 
         public UnattendedOptions()
         {
             ProductKey = "";
             BypassWin11Checks = false;
+            Disable8dot3 = false;
             UiLanguage = "en-US";
             SystemLocale = "en-US";
             UserLocale = "en-US";
@@ -50,7 +53,8 @@ namespace IsoToolkit.Core
     /// Generates a standard Windows 10 / 11 autounattend.xml (amd64).
     /// It wipes disk 0 with a UEFI (GPT) or BIOS (MBR) layout, selects the image by
     /// index, accepts the EULA, skips online-account OOBE screens and creates one local
-    /// administrator account. No scripts or first-logon commands are injected.
+    /// administrator account. Optional RunSynchronous commands: LabConfig bypass (windowsPE)
+    /// and fsutil 8.3-name disable (specialize). No script files or first-logon commands.
     /// </summary>
     public static class UnattendedBuilder
     {
@@ -150,8 +154,8 @@ namespace IsoToolkit.Core
 
         /// <summary>
         /// Builds the answer file: windowsPE (disk layout, image index, product key, optional
-        /// LabConfig bypass commands), specialize (computer name, time zone) and oobeSystem
-        /// (regional settings, OOBE skips, local administrator account).
+        /// LabConfig bypass commands), specialize (computer name, time zone, optional fsutil
+        /// 8.3-name commands) and oobeSystem (regional settings, OOBE skips, local administrator account).
         /// </summary>
         public static XDocument Build(UnattendedOptions o)
         {
@@ -231,10 +235,25 @@ namespace IsoToolkit.Core
                     El("UserLocale", o.UserLocale)),
                 setupComponent);
 
-            var specialize = El("settings", new XAttribute("pass", "specialize"),
+            var specializeComponents = new List<XElement>
+            {
                 Component("Microsoft-Windows-Shell-Setup",
                     El("ComputerName", computerName),
-                    El("TimeZone", o.TimeZone)));
+                    El("TimeZone", o.TimeZone))
+            };
+            if (o.Disable8dot3)
+            {
+                // Disable 8.3 name creation in the specialize pass (before user accounts are created).
+                var runSync = El("RunSynchronous");
+                runSync.Add(ActionEl("RunSynchronousCommand",
+                    El("Order", 1),
+                    El("Path", "fsutil.exe 8dot3name set C: 1")));
+                runSync.Add(ActionEl("RunSynchronousCommand",
+                    El("Order", 2),
+                    El("Path", "fsutil.exe behavior set disable8dot3 1")));
+                specializeComponents.Add(Component("Microsoft-Windows-Deployment", runSync));
+            }
+            var specialize = El("settings", new XAttribute("pass", "specialize"), specializeComponents.ToArray());
 
             var localAccount = ActionEl("LocalAccount",
                 El("Password", El("Value", o.AccountPassword ?? ""), El("PlainText", "true")),

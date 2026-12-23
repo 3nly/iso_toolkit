@@ -7,3 +7,6 @@ tests/
 
 # Working media, logs, mount points, temp files and built ISOs
 workspace/
+
+# Local guide draft (not part of the repository)
+guide_new.md

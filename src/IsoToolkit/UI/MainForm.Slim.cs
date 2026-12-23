@@ -14,7 +14,7 @@ namespace IsoToolkit.UI
         private Panel _slimBanner;
         private Label _lblSlimHint;
         private DataGridView _dgvApps, _dgvCaps, _dgvSystemApps;
-        private Button _btnAppsRecommended, _btnAppsToggle, _btnCapsRecommended, _btnCapsToggle, _btnSysRecommended, _btnSysToggle, _btnReloadLists;
+        private Button _btnAppsToggle, _btnCapsToggle, _btnSysToggle, _btnReloadLists;
         private Panel[] _slimTabPanels;
         private Button[] _slimTabButtons;
         private Label _lblAppsCount, _lblCapsCount, _lblSysCount;
@@ -92,7 +92,6 @@ namespace IsoToolkit.UI
             var content = new Panel { Dock = DockStyle.Fill, BackColor = Color.White };
 
             var bar = new Panel { Dock = DockStyle.Top, Height = 40, BackColor = Color.White };
-            _btnAppsRecommended = Ui.Button("Recommended removals", false, 0, 28);
             _btnAppsToggle = Ui.Button("Toggle all", false, 0, 28);
             _btnReloadLists = Ui.Button("Reload lists", false, 100, 28);
             _lblAppsCount = Ui.Label("", Ui.Small, Ui.Muted);
@@ -103,18 +102,12 @@ namespace IsoToolkit.UI
             bar.Controls.Add(_lblAppsCount);
             bar.Controls.Add(ToolbarRightCell(_btnReloadLists, 100));
             bar.Controls.Add(ToolbarLeftCell(_btnAppsToggle, _btnAppsToggle.Width));
-            bar.Controls.Add(ToolbarLeftCell(_btnAppsRecommended, _btnAppsRecommended.Width));
 
             _dgvApps = Ui.Grid();
             _dgvApps.Dock = DockStyle.Fill;
             _dgvApps.Columns.Add(RemoveColumn());
             _dgvApps.Columns.Add(Ui.TextColumn("AppDisplay", "App", 240));
             _dgvApps.Columns.Add(Ui.TextColumn("Category", "Category", 150));
-            _dgvApps.Columns.Add(new DataGridViewCheckBoxColumn
-            {
-                DataPropertyName = "Recommended", HeaderText = "Rec.", Width = 46, ReadOnly = true,
-                SortMode = DataGridViewColumnSortMode.NotSortable, Resizable = DataGridViewTriState.True
-            });
             _dgvApps.Columns.Add(Ui.TextColumn("Version", "Version", 96));
             var appsPackageColumn = Ui.TextColumn("PackageName", "Package name", 300);
             _dgvApps.Columns.Add(appsPackageColumn);
@@ -130,7 +123,7 @@ namespace IsoToolkit.UI
             };
             AttachGridEvents(_dgvApps);
 
-            var note = Ui.Label("Ticked items are removed from the image; unticked items are kept. Recommended bloat is pre-ticked from the curated Windows 10 / 11 catalog.", Ui.Small, Ui.Muted);
+            var note = Ui.Label("Ticked items are removed from the image; unticked items are kept.", Ui.Small, Ui.Muted);
             note.AutoSize = false;
             note.Dock = DockStyle.Bottom;
             note.Height = 24;
@@ -143,7 +136,6 @@ namespace IsoToolkit.UI
             card.Controls.Add(content);
             page.Controls.Add(card);
 
-            _btnAppsRecommended.Click += (s, e) => SetAllSelected(_apps, a => a.Recommended);
             _btnAppsToggle.Click += (s, e) => ToggleAllApps();
             _btnReloadLists.Click += async (s, e) => await RefreshListsClickAsync();
         }
@@ -154,7 +146,6 @@ namespace IsoToolkit.UI
             var content = new Panel { Dock = DockStyle.Fill, BackColor = Color.White };
 
             var bar = new Panel { Dock = DockStyle.Top, Height = 40, BackColor = Color.White };
-            _btnSysRecommended = Ui.Button("Recommended removals", false, 0, 28);
             _btnSysToggle = Ui.Button("Toggle all", false, 0, 28);
             _lblSysCount = Ui.Label("", Ui.Small, Ui.Muted);
             _lblSysCount.AutoSize = false;
@@ -163,7 +154,6 @@ namespace IsoToolkit.UI
             _lblSysCount.Padding = new Padding(8, 0, 0, 0);
             bar.Controls.Add(_lblSysCount);
             bar.Controls.Add(ToolbarLeftCell(_btnSysToggle, _btnSysToggle.Width));
-            bar.Controls.Add(ToolbarLeftCell(_btnSysRecommended, _btnSysRecommended.Width));
 
             _dgvSystemApps = Ui.Grid();
             _dgvSystemApps.Dock = DockStyle.Fill;
@@ -211,7 +201,6 @@ namespace IsoToolkit.UI
             card.Controls.Add(content);
             page.Controls.Add(card);
 
-            _btnSysRecommended.Click += (s, e) => SetAllSelectedSystemApps(x => x.Recommended);
             _btnSysToggle.Click += (s, e) => ToggleAllSystemApps();
         }
 
@@ -221,7 +210,6 @@ namespace IsoToolkit.UI
             var content = new Panel { Dock = DockStyle.Fill, BackColor = Color.White };
 
             var bar = new Panel { Dock = DockStyle.Top, Height = 40, BackColor = Color.White };
-            _btnCapsRecommended = Ui.Button("Recommended removals", false, 0, 28);
             _btnCapsToggle = Ui.Button("Toggle all", false, 0, 28);
             _lblCapsCount = Ui.Label("", Ui.Small, Ui.Muted);
             _lblCapsCount.AutoSize = false;
@@ -230,7 +218,6 @@ namespace IsoToolkit.UI
             _lblCapsCount.Padding = new Padding(8, 0, 0, 0);
             bar.Controls.Add(_lblCapsCount);
             bar.Controls.Add(ToolbarLeftCell(_btnCapsToggle, _btnCapsToggle.Width));
-            bar.Controls.Add(ToolbarLeftCell(_btnCapsRecommended, _btnCapsRecommended.Width));
 
             _dgvCaps = Ui.Grid();
             _dgvCaps.Dock = DockStyle.Fill;
@@ -264,7 +251,6 @@ namespace IsoToolkit.UI
             card.Controls.Add(content);
             page.Controls.Add(card);
 
-            _btnCapsRecommended.Click += (s, e) => SetAllSelected(_caps, c => c.Recommended);
             _btnCapsToggle.Click += (s, e) => ToggleAllCaps();
         }
 
@@ -348,14 +334,6 @@ namespace IsoToolkit.UI
             UpdateSelectionCounts();
         }
 
-        private void SetAllSelectedSystemApps(Func<SystemAppItem, bool> predicate)
-        {
-            if (_busy) return;
-            foreach (var x in _systemApps) x.Selected = predicate(x);
-            _dgvSystemApps.Refresh();
-            UpdateSelectionCounts();
-        }
-
         private void AttachGridEvents(DataGridView grid)
         {
             grid.CurrentCellDirtyStateChanged += (s, e) =>
@@ -365,17 +343,6 @@ namespace IsoToolkit.UI
             };
             grid.CellValueChanged += (s, e) => { if (e.ColumnIndex == 0) UpdateSelectionCounts(); };
             grid.DataError += (s, e) => { e.ThrowException = false; };
-        }
-
-        private void SetAllSelected<T>(List<T> list, Func<T, bool> predicate)
-        {
-            if (_busy) return;
-            var selectedProp = typeof(T).GetProperty("Selected");
-            if (selectedProp == null) return;
-            foreach (var item in list) selectedProp.SetValue(item, predicate(item), null);
-            _dgvApps.Refresh();
-            _dgvCaps.Refresh();
-            UpdateSelectionCounts();
         }
     }
 }
