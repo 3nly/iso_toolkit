@@ -4,6 +4,14 @@ A clean-room C# WinForms tool (.NET Framework 4.8) to slim and configure Windows
 
 It uses built-in Windows tools (`dism.exe`, `reg.exe`), a built-in UDF reader, and Microsoft's official `oscdimg.exe` (see `Bin\PROVENANCE.txt`).
 
+| Source | Slim |
+|---|---|
+| ![source](docs/screen-source.png) | ![slim](docs/screen-slim.png) |
+| **Configure — Registry tweaks** | **Configure — Unattended setup** |
+| ![configure](docs/screen-configure.png) | ![unattended](docs/screen-unattended.png) |
+| **Apply & Build** | |
+| ![apply](docs/screen-apply.png) | |
+
 ## Requirements
 
 - Windows 10/11 x64
@@ -30,14 +38,20 @@ build.cmd              # build bin\IsoToolkit.exe and run tests
 build.cmd -SkipTests   # build only
 ```
 
+## Safety design
+
+- The original ISO or folder is never modified; all work happens in `workspace\`.
+- External tools run without a shell; arguments are built by the app.
+- Registry tweaks are applied offline to loaded image hives under a temporary key, which is always unloaded; the host registry is untouched.
+- Nothing is pre-selected. Security/update disabling tweaks (Defender, SmartScreen, UAC, firewall, Windows Update) are opt-in.
+- `autounattend.xml` contains no script files; only optional LabConfig `reg add` commands and `fsutil` 8.3-name commands.
+- Unattended setup wipes disk 0 and warns about it.
+
 ## Notes
 
 - x64 media only; the input ISO must use UDF (standard for Windows 10/11 media).
 - `install.esd` → `install.wim` conversion is experimental.
 - Only provisioned apps, `Windows\SystemApps` folders and capabilities are removed; deep WinSxS cleanup is not included.
-- Unattended setup wipes disk 0.
-- Security/update disabling tweaks (Defender, SmartScreen, UAC, firewall, Windows Update) are opt-in; nothing is pre-selected.
-- `autounattend.xml` contains no script files; only optional LabConfig `reg add` commands and `fsutil` 8.3-name commands.
 - Existing 8.3 short names inside `install.wim` are not stripped.
 - Drivers, updates and language packs are not integrated yet.
 
