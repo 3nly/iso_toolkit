@@ -180,7 +180,7 @@ namespace IsoToolkit.UI
         {
             var installCard = new CardPanel("Unattended install");
             installCard.Dock = DockStyle.Top;
-            installCard.Height = 252;
+            installCard.Height = 286;
             var iHost = new Panel { Dock = DockStyle.Fill, BackColor = Color.White };
 
             var chkRow = new Panel { Dock = DockStyle.Top, Height = 28, BackColor = Color.White };
@@ -276,7 +276,7 @@ namespace IsoToolkit.UI
             AddTripleRow(table, "User locale", _cboUserLocale, "Keyboard layout", _txtInputLocale, "Computer name", _txtComputerName);
             AddTripleRow(table, "Admin account", _txtAccount, "Password", _txtPassword, "Disk layout", _cboDiskLayout);
 
-            // Row 4: product key on the left, bypass checkbox + selected edition spanning the rest.
+            // Row 4: product key on the left, selected edition spanning the rest.
             int row = table.RowCount;
             table.RowCount = row + 1;
             table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -287,7 +287,18 @@ namespace IsoToolkit.UI
             _txtProductKey.Margin = new Padding(0, 2, 10, 2);
             table.Controls.Add(lblPk, 0, row);
             table.Controls.Add(_txtProductKey, 1, row);
-            var row4 = new FlowLayoutPanel
+            _lblUnattendEdition.Anchor = AnchorStyles.Left;
+            table.Controls.Add(_lblUnattendEdition, 2, row);
+            table.SetColumnSpan(_lblUnattendEdition, 4);
+
+            // Row 5: bypass Windows 11 requirements check (own line, like 8.3 names).
+            int row5 = table.RowCount;
+            table.RowCount = row5 + 1;
+            table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            var lblWin11 = Ui.Label("Win11 checks", Ui.Base, Ui.Text);
+            lblWin11.Anchor = AnchorStyles.Left;
+            lblWin11.Margin = new Padding(0, 3, 6, 3);
+            var row5Panel = new FlowLayoutPanel
             {
                 FlowDirection = FlowDirection.LeftToRight,
                 WrapContents = false,
@@ -296,19 +307,22 @@ namespace IsoToolkit.UI
                 Margin = new Padding(0, 1, 0, 0),
                 BackColor = Color.White
             };
-            row4.Controls.Add(_chkBypassWin11);
-            row4.Controls.Add(_lblUnattendEdition);
-            table.Controls.Add(row4, 2, row);
-            table.SetColumnSpan(row4, 4);
+            var lblWin11Note = Ui.Label("LabConfig bypass commands in windowsPE pass", Ui.Small, Ui.Muted);
+            lblWin11Note.Margin = new Padding(10, 5, 0, 0);
+            row5Panel.Controls.Add(_chkBypassWin11);
+            row5Panel.Controls.Add(lblWin11Note);
+            table.Controls.Add(lblWin11, 0, row5);
+            table.Controls.Add(row5Panel, 1, row5);
+            table.SetColumnSpan(row5Panel, 5);
 
-            // Row 5: disable 8.3 short file names via fsutil in the specialize pass.
-            int row5 = table.RowCount;
-            table.RowCount = row5 + 1;
+            // Row 6: disable 8.3 short file names via fsutil in the specialize pass.
+            int row6 = table.RowCount;
+            table.RowCount = row6 + 1;
             table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             var lbl83 = Ui.Label("8.3 names", Ui.Base, Ui.Text);
             lbl83.Anchor = AnchorStyles.Left;
             lbl83.Margin = new Padding(0, 3, 6, 3);
-            var row5Panel = new FlowLayoutPanel
+            var row6Panel = new FlowLayoutPanel
             {
                 FlowDirection = FlowDirection.LeftToRight,
                 WrapContents = false,
@@ -319,11 +333,11 @@ namespace IsoToolkit.UI
             };
             var lbl83Note = Ui.Label("existing short names in install.wim are not stripped", Ui.Small, Ui.Muted);
             lbl83Note.Margin = new Padding(10, 5, 0, 0);
-            row5Panel.Controls.Add(_chkDisable8dot3);
-            row5Panel.Controls.Add(lbl83Note);
-            table.Controls.Add(lbl83, 0, row5);
-            table.Controls.Add(row5Panel, 1, row5);
-            table.SetColumnSpan(row5Panel, 5);
+            row6Panel.Controls.Add(_chkDisable8dot3);
+            row6Panel.Controls.Add(lbl83Note);
+            table.Controls.Add(lbl83, 0, row6);
+            table.Controls.Add(row6Panel, 1, row6);
+            table.SetColumnSpan(row6Panel, 5);
 
             // Dock=Top children are processed last-added-first: add the table, then the check row.
             iHost.Controls.Add(table);
