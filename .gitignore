@@ -1,0 +1,9 @@
+# Windows installation media (large ISO images)
+*.iso
+*.ISO
+
+# Automated tests and their build output
+tests/
+
+# Working media, logs, mount points, temp files and built ISOs
+workspace/

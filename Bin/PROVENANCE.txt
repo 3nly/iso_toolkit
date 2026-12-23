@@ -1,0 +1,32 @@
+oscdimg.exe
+===========
+Microsoft CD/DVD Premastering Utility (Microsoft Windows ADK Deployment Tools)
+File version : 2.56.0.1010 (x64)
+Signed by    : CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US
+Issuer       : CN=Microsoft Windows Code Signing PCA 2024, O=Microsoft Corporation, C=US
+Signature    : Valid (Authenticode verified)
+SHA256       : D2709F8099DDD202BC41BCB399ECD5638503C6466F416D1A321769AF83A70C3A
+Size         : 154,024 bytes
+
+How this file was obtained (official Microsoft download only)
+------------------------------------------------------------
+1. Windows 11 ADK setup, version 10.1.26100.9457
+   https://go.microsoft.com/fwlink/?linkid=2289980
+   -> https://download.microsoft.com/download/8e0c0f5a-abb5-4358-a51b-168eb40b1590/adk/adksetup.exe
+   Authenticode: Valid, CN=Microsoft Corporation
+   SHA256 AC6A930FDB5C2980BA5FEFE606D47EDAAFCF5F647B4337411500D158EA77300F
+
+2. Payload "Installers\Oscdimg (DesktopEditions)-x86_en-us.msi" (581,632 bytes)
+   SHA1   196F82FCF0D947C25F6DF6830B00D272AC7652C3  (matches the bundle manifest)
+   Authenticode: Valid, CN=Microsoft Corporation
+   It declares file "oscdimg.exe" version 2.56.0.1010 and the three CAB payloads below.
+
+3. Cabinets (all under .../adk/Installers/ on download.microsoft.com), each verified
+   against the SHA1 recorded in the signed ADK bundle manifest:
+   bbf55224a0290f00676ddc410f004498.cab  77,696 bytes  SHA1 87C309F8BDDAB125B6ACC4E93C2E0BA0B4FCF5D0  -> x64  (used here)
+   5d984200acbde182fd99cbfbe9bad133.cab  75,416 bytes  SHA1 77EFB85C43DD1B455BD5B375B7821F932C4BF9D4  -> x86
+   9d2b092478d6cca70d5ac957368c00ba.cab  71,784 bytes  SHA1 C5BA8AD9A278A399798F1DB8307511430F58F7F1  -> arm64
+
+The toolkit does not depend on this particular copy. Any oscdimg.exe works:
+  * install the Windows ADK Deployment Tools, or
+  * browse to any oscdimg.exe in step 4 (Apply & Build); the path is saved in settings.json.
